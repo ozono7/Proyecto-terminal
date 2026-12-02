@@ -16,7 +16,6 @@
 # ----------------------------------
 library(tidyverse)
 library(multcomp)
-library(ggtext)
 
 # Nuevos datos de carotenoides calculando la media de las repeticiones
 datos_carotenoides <- data.frame(
@@ -85,47 +84,66 @@ resultados_grafico_carotenoides <- datos_resumen_carotenoides %>%
   mutate(y.position = Media_Carotenoides + DE_Carotenoides + 0.2) # Ajuste menor para la posición de las etiquetas
 
 # ----------------------------------
-# 3. GRÁFICO CON LEYENDA
+# 3. GRÁFICO (ESTILO EVA-01)
 # ----------------------------------
-grafico_final_carotenoides <- ggplot(datos_resumen_carotenoides, aes(x = Grupo, y = Media_Carotenoides, fill = Grupo)) +
-  geom_bar(stat = "identity", color = "black", position = position_dodge(), width = 0.7) +
-  geom_errorbar(aes(ymin = Media_Carotenoides - DE_Carotenoides,
-                    ymax = Media_Carotenoides + DE_Carotenoides),
-                width = 0.25,
-                position = position_dodge(0.7),
-                size = 0.8) +
-  scale_fill_manual(values = c("CONTROL" = "#4ECDC4",
-                               "-50%" = "#45B7D1",
-                               "50%" = "#A593E0",
-                               "100%" = "#FF6B6B"),
-                    name = "Grupos:") +
-  geom_text(data = resultados_grafico_carotenoides %>% filter(!is.na(p.adj.signif)),
-            aes(x = Grupo, y = y.position, label = p.adj.signif),
-            size = 6, fontface = "bold", color = "black",
-            position = position_dodge(width = 0.7)) +
-  labs(
-    title = "Concentración de Carotenoides por Tratamiento",
-    subtitle = "mg L⁻¹",
-    x = "Grupo de Tratamiento",
-    y = "Carotenoides Total (mg L⁻¹)"
+paleta_eva01 <- c(
+  "CONTROL" = "#90EE90",
+  "-50%"    = "#8E7CC3",
+  "50%"     = "#FF1493",
+  "100%"    = "#FF9F1C"
+)
+
+grafico_final_carotenoides <- ggplot(
+  datos_resumen_carotenoides,
+  aes(x = Grupo, y = Media_Carotenoides, fill = Grupo)
+) +
+  geom_bar(
+    stat = "identity", color = "#1A1A1A", linewidth = 0.6,
+    position = position_dodge(), width = 0.62
   ) +
-  theme_minimal() +
+  geom_errorbar(
+    aes(
+      ymin = pmax(Media_Carotenoides - DE_Carotenoides, 0),
+      ymax = Media_Carotenoides + DE_Carotenoides
+    ),
+    width = 0.22,
+    position = position_dodge(0.62),
+    linewidth = 0.75,
+    color = "#1A1A1A"
+  ) +
+  scale_fill_manual(values = paleta_eva01) +
+  scale_y_continuous(expand = expansion(mult = c(0, 0.18))) +
+  geom_text(
+    data = resultados_grafico_carotenoides %>% filter(!is.na(p.adj.signif)),
+    aes(x = Grupo, y = y.position, label = p.adj.signif),
+    size = 5.2, fontface = "bold", color = "#5E4396",
+    position = position_dodge(width = 0.62)
+  ) +
+  labs(
+    title = "Concentración de carotenoides totales por tratamiento",
+    subtitle = expression("Media \u00b1 DE (" * italic(n) == 3 * "); prueba de Dunnett frente al control"),
+    x = "Grupo de tratamiento",
+    y = expression("Carotenoides totales (mg L"^{-1} * ")")
+  ) +
+  theme_classic(base_size = 13) +
   theme(
-    text = element_text(family = "Arial"),
-    plot.background = element_rect(fill = "white"),
-    panel.background = element_rect(fill = "white"),
-    plot.title = element_text(face = "bold", hjust = 0.5, size = 22),
-    plot.subtitle = element_text(hjust = 0.5, size = 18),
-    axis.title.y = element_text(face = "bold", size = 16),
-    axis.text.x = element_text(size = 14),
-    axis.text.y = element_text(size = 14),
-    legend.position = "bottom",
-    legend.title = element_text(face = "bold", size = 14),
-    legend.text = element_text(size = 12),
+    plot.title.position = "plot",
+    plot.background = element_rect(fill = "white", color = NA),
+    panel.background = element_rect(fill = "white", color = NA),
+    plot.title = element_text(face = "bold", hjust = 0.5, size = 16,
+                              color = "#1A1A1A", margin = margin(b = 4)),
+    plot.subtitle = element_text(hjust = 0.5, size = 11.5,
+                                 color = "#4A4A4A", margin = margin(b = 12)),
+    axis.title = element_text(face = "bold", size = 12.5, color = "#1A1A1A"),
+    axis.text = element_text(size = 11.5, color = "#1A1A1A"),
+    axis.line = element_line(color = "#1A1A1A", linewidth = 0.6),
+    axis.ticks = element_line(color = "#1A1A1A", linewidth = 0.5),
+    legend.position = "none",
+    panel.grid.major.y = element_line(color = "#D8D8D8", linetype = "dotted",
+                                      linewidth = 0.5),
     panel.grid.major.x = element_blank(),
-    panel.grid.minor.x = element_blank(),
-    plot.margin = margin(20, 20, 20, 20),
-    strip.background = element_rect(fill = "lightgray")
+    panel.grid.minor = element_blank(),
+    plot.margin = margin(16, 18, 14, 14)
   )
 
 # Mostrar gráfico

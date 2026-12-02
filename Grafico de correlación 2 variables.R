@@ -48,43 +48,90 @@ datos_correlacion <- datos_biomasa %>%
 modelo_correlacion <- lm(Biomasa ~ OD, data = datos_correlacion)
 summary_modelo <- summary(modelo_correlacion)
 r_squared <- summary_modelo$r.squared
-ecuacion <- paste0("y = ", round(coef(modelo_correlacion)[2], 4), "x + ", round(coef(modelo_correlacion)[1], 4))
+pendiente <- coef(modelo_correlacion)[2]
+intercepto <- coef(modelo_correlacion)[1]
+signo_int <- ifelse(intercepto < 0, "-", "+")
+ecuacion <- sprintf("y = %.4fx %s %.4f", pendiente, signo_int, abs(intercepto))
+prueba_cor <- cor.test(datos_correlacion$OD, datos_correlacion$Biomasa)
+r_pearson <- unname(prueba_cor$estimate)
+p_valor <- prueba_cor$p.value
+
+etiqueta_eq <- sprintf(
+  "italic(y) == %.4f * italic(x) %s %.4f",
+  pendiente, signo_int, abs(intercepto)
+)
+etiqueta_r2 <- sprintf(
+  "italic(R)^2 == %.4f * ',' ~ italic(r) == %.3f * ',' ~ italic(p) %s",
+  r_squared, r_pearson,
+  ifelse(p_valor < 0.001, "< 0.001", sprintf("== %.3f", p_valor))
+)
 
 # Encontrar los límites para los ejes con un margen
 margen_x <- (max(datos_correlacion$OD) - min(datos_correlacion$OD)) * 0.05
-margen_y <- (max(datos_correlacion$Biomasa) - min(datos_correlacion$Biomasa)) * 0.05
+margen_y <- (max(datos_correlacion$Biomasa) - min(datos_correlacion$Biomasa)) * 0.06
 limites_x <- c(min(datos_correlacion$OD) - margen_x, max(datos_correlacion$OD) + margen_x)
 limites_y <- c(min(datos_correlacion$Biomasa) - margen_y, max(datos_correlacion$Biomasa) + margen_y)
 
-# Gráfico de correlación
-grafico <- ggplot(datos_correlacion, aes(x = OD, y = Biomasa, color = Réplica)) +
-  geom_point(size = 3, alpha = 0.7) +
-  geom_smooth(method = "lm", formula = y ~ x, se = TRUE, fill = alpha("#FF6B6B", 0.2), color = "#FF6B6B") +
-  annotate("text",
-           x = min(datos_correlacion$OD) + margen_x,
-           y = max(datos_correlacion$Biomasa) - margen_y,
-           label = paste("Ecuación:", ecuacion, "\nR² =", round(r_squared, 4)),
-           hjust = 0, vjust = 1, size = 4.5, color = "black") +
-  scale_color_manual(
-    name = "Réplicas",
-    values = c("R1" = "#4ECDC4", "R2" = "#45B7D1", "R3" = "#A593E0")
+# Gráfico de correlación (estilo EVA-01)
+grafico <- ggplot(datos_correlacion, aes(x = OD, y = Biomasa)) +
+  geom_smooth(
+    method = "lm", formula = y ~ x, se = TRUE,
+    fill = "#C5B4E3", alpha = 0.35, color = "#FF1493", linewidth = 1.1
+  ) +
+  geom_point(
+    aes(fill = Réplica),
+    shape = 21, color = "#1A1A1A", size = 3, stroke = 0.6, alpha = 0.9
+  ) +
+  annotate(
+    "text",
+    x = min(datos_correlacion$OD) + margen_x * 0.4,
+    y = max(datos_correlacion$Biomasa) - margen_y * 0.2,
+    label = etiqueta_eq,
+    parse = TRUE,
+    hjust = 0, vjust = 1, size = 4, color = "#5E4396"
+  ) +
+  annotate(
+    "text",
+    x = min(datos_correlacion$OD) + margen_x * 0.4,
+    y = max(datos_correlacion$Biomasa) - margen_y * 2.1,
+    label = etiqueta_r2,
+    parse = TRUE,
+    hjust = 0, vjust = 1, size = 4, color = "#5E4396"
+  ) +
+  scale_fill_manual(
+    name = "Réplica",
+    values = c("R1" = "#90EE90", "R2" = "#8E7CC3", "R3" = "#FF9F1C")
   ) +
   scale_x_continuous(limits = limites_x, expand = c(0, 0)) +
   scale_y_continuous(limits = limites_y, expand = c(0, 0)) +
   labs(
-    title = "Correlación entre Densidad Óptica y Biomasa Seca",
-    x = "Densidad Óptica (OD, medida a 600 nm)",
-    y = "Biomasa Seca (g/L)"
+    title = "Correlación entre densidad óptica y biomasa seca",
+    subtitle = bquote("Regresión lineal ordinaria con IC al 95% (" * italic(n) == .(nrow(datos_correlacion)) * ")"),
+    x = expression("Densidad óptica (" * OD[600] * ")"),
+    y = expression("Biomasa seca (g L"^{-1} * ")")
   ) +
-  theme_minimal(base_size = 12) +
+  theme_classic(base_size = 12) +
   theme(
-    text = element_text(family = "Arial"),
-    plot.title = element_text(face = "bold", hjust = 0.5, size = 14),
-    axis.title = element_text(face = "bold"),
+    plot.title.position = "plot",
+    plot.title = element_text(face = "bold", hjust = 0.5, size = 14,
+                              color = "#1A1A1A", margin = margin(b = 4)),
+    plot.subtitle = element_text(hjust = 0.5, size = 10.5,
+                                 color = "#4A4A4A", margin = margin(b = 10)),
+    axis.title = element_text(face = "bold", size = 11.5, color = "#1A1A1A"),
+    axis.text = element_text(size = 10.5, color = "#1A1A1A"),
+    axis.line = element_line(color = "#1A1A1A", linewidth = 0.6),
+    axis.ticks = element_line(color = "#1A1A1A", linewidth = 0.5),
+    panel.grid.major = element_line(color = "#D8D8D8", linetype = "dotted",
+                                    linewidth = 0.5),
     panel.grid.minor = element_blank(),
-    axis.ticks = element_line(linewidth = 0.4),
-    legend.title = element_text(face = "bold"),
-    plot.margin = margin(20, 20, 20, 20)
+    legend.position = "top",
+    legend.title = element_text(face = "bold", size = 10.5, color = "#1A1A1A"),
+    legend.text = element_text(size = 10, color = "#1A1A1A"),
+    legend.background = element_blank(),
+    legend.key = element_blank(),
+    plot.background = element_rect(fill = "white", color = NA),
+    panel.background = element_rect(fill = "white", color = NA),
+    plot.margin = margin(14, 16, 12, 12)
   )
 
 # Mostrar el gráfico
@@ -92,7 +139,7 @@ print(grafico)
 
 # Exportación
 ggsave("correlacion_OD_biomasa.png", plot = grafico,
-       width = 15, height = 10, units = "cm",
+       width = 16, height = 11, units = "cm",
        dpi = 300, bg = "white")
 
 # --------------------------------------------------------------------------

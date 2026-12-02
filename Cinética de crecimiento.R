@@ -73,68 +73,87 @@ datos_sumario <- datos_largo %>%
     SD_inf = pmax(Media - SD, 0)  # Evitar valores negativos
   )
 
-# Definir colores para cada tratamiento
+# Definir colores para cada tratamiento (EVA-01 + acento EVA-02)
 colores <- c(
-  "-50%" = "#4ECDC4",
-  "Control" = "#FF6B6B",
-  "50%" = "#45B7D1",
-  "100%" = "#A593E0"
+  "-50%"    = "#8E7CC3",
+  "Control" = "#5E4396",
+  "50%"     = "#FF1493",
+  "100%"    = "#FF6B00"
 )
 
-# Crear el gráfico 
-ggplot() +
+# Crear el gráfico
+grafico_crecimiento <- ggplot() +
   # Área de desviación estándar (suave)
   geom_ribbon(
     data = datos_sumario,
     aes(x = Dias, ymin = SD_inf, ymax = SD_sup, fill = Tratamiento),
-    alpha = 0.15
+    alpha = 0.16
   ) +
-  # Línea de la media (sin puntos)
+  # Línea de la media
   geom_line(
     data = datos_sumario,
     aes(x = Dias, y = Media, color = Tratamiento),
     linewidth = 1.2
   ) +
-  # Puntos de réplicas (sin leyenda)
+  # Puntos de réplicas (con borde oscuro nítido, sin leyenda duplicada)
   geom_point(
     data = datos_largo,
-    aes(x = Dias, y = OD, color = Tratamiento),
-    size = 2,
-    alpha = 0.6,
-    show.legend = FALSE  # Elimina la leyenda de réplicas
+    aes(x = Dias, y = OD, fill = Tratamiento),
+    shape = 21,
+    color = "#1A1A1A",
+    size = 2.2,
+    stroke = 0.5,
+    alpha = 0.78,
+    show.legend = FALSE
   ) +
-  
+
   # Escalas y colores
   scale_color_manual(values = colores) +
   scale_fill_manual(values = colores) +
-  
+
   # Ejes
   scale_x_continuous(breaks = 0:12) +
   scale_y_continuous(limits = c(0, NA), expand = expansion(mult = c(0, 0.1))) +
-  
-  # Etiquetas 
+
+  # Etiquetas
   labs(
-    title = "Cinética de crecimiento",
+    title = "Cinética de crecimiento microalgal",
+    subtitle = expression("Media \u00b1 DE (" * italic(n) == 3 * "); puntos: réplicas individuales"),
     x = "Tiempo (días)",
-    y = "Densidad óptica (OD, medida a 600 nm)",
+    y = expression("Densidad óptica (" * OD[600] * ")"),
     color = "Tratamiento",
     fill = "Tratamiento"
   ) +
-  
-  # Tema del grafico
-  theme_minimal(base_size = 14) +  # Tamaño base 
+
+  # Tema del gráfico (EVA-01 publicación clara)
+  theme_classic(base_size = 13) +
   theme(
-    plot.title = element_text(size = 16, face = "bold", hjust = 0.5, margin = margin(b = 15)),
-    axis.title.x = element_text(size = 14, face = "bold", margin = margin(t = 10)),
-    axis.title.y = element_text(size = 14, face = "bold", margin = margin(r = 10)),
-    legend.title = element_text(face = "bold", size = 12),
-    legend.text = element_text(size = 11),
+    plot.title.position = "plot",
+    plot.title = element_text(size = 15, face = "bold", color = "#1A1A1A",
+                              hjust = 0.5, margin = margin(b = 4)),
+    plot.subtitle = element_text(size = 11, color = "#4A4A4A",
+                                 hjust = 0.5, margin = margin(b = 10)),
+    axis.title = element_text(size = 12.5, face = "bold", color = "#1A1A1A"),
+    axis.text = element_text(size = 11, color = "#1A1A1A"),
+    axis.line = element_line(color = "#1A1A1A", linewidth = 0.6),
+    axis.ticks = element_line(color = "#1A1A1A", linewidth = 0.5),
+    legend.position = "top",
+    legend.title = element_text(face = "bold", size = 11.5, color = "#1A1A1A"),
+    legend.text = element_text(size = 11, color = "#1A1A1A"),
+    legend.background = element_blank(),
+    legend.key = element_blank(),
     panel.grid.minor = element_blank(),
-    panel.grid.major = element_line(linewidth = 0.3, color = "gray90")
+    panel.grid.major = element_line(linewidth = 0.5, color = "#D8D8D8",
+                                    linetype = "dotted"),
+    plot.background = element_rect(fill = "white", color = NA),
+    panel.background = element_rect(fill = "white", color = NA),
+    plot.margin = margin(14, 18, 12, 14)
   )
 
+print(grafico_crecimiento)
+
 # Guardar el gráfico en alta calidad
-ggsave("crecimiento.png", 
+ggsave("crecimiento.png", plot = grafico_crecimiento,
        width = 10, height = 6, dpi = 300, bg = "white")
 
 # --------------------------------------------------------------------------

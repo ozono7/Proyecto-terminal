@@ -22,9 +22,8 @@
 # tidyr/dplyr: Para manipulación de datos
 # minpack.lm: Para ajuste de modelos no lineales
 # scales/broom: Para tratamiento de datos y resultados
-# ggtext: Para formato de texto en gráficos
 if (!require("pacman")) install.packages("pacman")
-pacman::p_load(ggplot2, tidyr, dplyr, minpack.lm, scales, broom, ggtext)
+pacman::p_load(ggplot2, tidyr, dplyr, minpack.lm, scales, broom)
 
 # ====================================================
 # SECCIÓN 2: PREPARACIÓN DE DATOS
@@ -159,17 +158,21 @@ cat(sprintf("td (tiempo duplicación) = %.4f h (%.4f - %.4f)\n", td,
 cat("----------------------------------------\n")
 
 # ====================================================
-# SECCIÓN 5: VISUALIZACIÓN
+# SECCIÓN 5: VISUALIZACIÓN (ESTILO EVA-01)
 # ====================================================
 
-# Texto con parámetros para el gráfico
-# ------------------------------------
-# Formato similar al de la segunda imagen de referencia
-param_text <- paste(
-  "μ = ", sprintf("%.3f h⁻¹", mu), " | ",
-  "λ = ", sprintf("%.1f h", lambda), " | ",
-  "μ max = ", sprintf("%.1e h⁻¹", mu_max),
-  sep = ""
+# Texto con parámetros para el gráfico (expresión nativa con cursivas científicas)
+param_subtitulo <- bquote(
+  italic(mu) == .(sprintf("%.4f", mu)) ~ "h"^{-1} ~ "|" ~
+  italic(lambda) == .(sprintf("%.1f", lambda)) ~ "h" ~ "|" ~
+  italic(mu)[max] == .(sprintf("%.4f", mu_max)) ~ "h"^{-1} ~ "|" ~
+  italic(t)[d] == .(sprintf("%.1f", td)) ~ "h"
+)
+
+paleta_replicas <- c(
+  "OD1" = "#90EE90",
+  "OD2" = "#8E7CC3",
+  "OD3" = "#FF9F1C"
 )
 
 # Construcción del gráfico principal
@@ -179,13 +182,13 @@ grafico <- ggplot() +
   geom_ribbon(
     data = resumen,
     aes(x = Horas, ymin = Media_logNN0 - DE, ymax = Media_logNN0 + DE),
-    fill = "#FF6B6B", alpha = 0.15
+    fill = "#C5B4E3", alpha = 0.35
   ) +
   # Línea de medias experimentales
   geom_line(
     data = resumen,
     aes(x = Horas, y = Media_logNN0),
-    color = "#FF6B6B", linewidth = 1, linetype = "dashed"
+    color = "#FF1493", linewidth = 0.95, linetype = "dashed"
   ) +
   # Curva de Gompertz ajustada
   geom_line(
@@ -194,47 +197,61 @@ grafico <- ggplot() +
       log_NN0 = gompertz_logNN0(seq(0, max(resumen$Horas), length.out = 300), A, mu, lambda)
     ),
     aes(x = Horas, y = log_NN0),
-    color = "#2A363B", linewidth = 1.4
+    color = "#5E4396", linewidth = 1.4
   ) +
   # Puntos experimentales
   geom_point(
     data = datos_largos,
-    aes(x = Horas, y = log_NN0, color = Réplica),
-    size = 3, alpha = 0.8, na.rm = TRUE
+    aes(x = Horas, y = log_NN0, fill = Réplica),
+    shape = 21, color = "#1A1A1A", size = 3, stroke = 0.6, alpha = 0.9, na.rm = TRUE
   ) +
   # Eje X (tiempo en horas)
   scale_x_continuous(
     breaks = seq(0, 288, by = 48),
     limits = c(0, 300),
-    expand = c(0, 0)
+    expand = expansion(mult = c(0.03, 0.03))
   ) +
   # Eje Y (crecimiento logarítmico)
   scale_y_continuous(
-    name = expression(log(frac(N, N[0]))),
-    limits = c(0, max(c(resumen$Media_logNN0, datos_largos$log_NN0), na.rm = TRUE) * 1.1)
+    name = expression(ln(italic(N) / italic(N)[0])),
+    limits = c(0, max(c(resumen$Media_logNN0, datos_largos$log_NN0), na.rm = TRUE) * 1.12),
+    expand = expansion(mult = c(0.03, 0.04))
   ) +
   # Escala de colores para réplicas
-  scale_color_manual(
-    values = c("#4ECDC4", "#45B7D1", "#A593E0"),
+  scale_fill_manual(
+    values = paleta_replicas,
     labels = c("OD1", "OD2", "OD3")
   ) +
   # Etiquetas y títulos
   labs(
-    title = "Ajuste del modelo de Gompertz",
-    subtitle = param_text,  # Parámetros en subtítulo
-    x = "Tiempo (horas)",
-    color = "Réplica"
+    title = "Ajuste del modelo modificado de Gompertz",
+    subtitle = param_subtitulo,
+    x = expression("Tiempo, " * italic(t) ~ "(h)"),
+    fill = "Réplica"
   ) +
-  # Estilo del gráfico
-  theme_minimal(base_size = 13) +
+  # Estilo del gráfico (EVA-01 publicación clara)
+  theme_classic(base_size = 12) +
   theme(
-    text = element_text(family = "Arial"),
-    panel.grid.major = element_line(color = "gray90"),
-    legend.position = "right",
-    plot.title = element_text(face = "bold", hjust = 0.5),
-    plot.subtitle = element_markdown(hjust = 0.5),
-    axis.title = element_text(face = "bold"),
-    plot.margin = margin(20, 20, 20, 20)
+    plot.title.position = "plot",
+    plot.title = element_text(face = "bold", size = 14, color = "#1A1A1A",
+                              hjust = 0.5, margin = margin(b = 4)),
+    plot.subtitle = element_text(size = 10.5, color = "#4A4A4A",
+                                 hjust = 0.5, margin = margin(b = 10)),
+    axis.title = element_text(face = "bold", size = 11.5, color = "#1A1A1A"),
+    axis.text = element_text(size = 10.5, color = "#1A1A1A"),
+    axis.line = element_line(color = "#1A1A1A", linewidth = 0.6),
+    axis.ticks = element_line(color = "#1A1A1A", linewidth = 0.5),
+    panel.grid.major = element_line(color = "#D8D8D8", linetype = "dotted",
+                                    linewidth = 0.5),
+    panel.grid.minor = element_blank(),
+    legend.position = "top",
+    legend.title = element_text(face = "bold", size = 10.5, color = "#1A1A1A"),
+    legend.text = element_text(size = 10, color = "#1A1A1A"),
+    legend.background = element_blank(),
+    legend.key = element_blank(),
+    plot.background = element_rect(fill = "white", color = NA),
+    panel.background = element_rect(fill = "white", color = NA),
+    plot.margin = margin(14, 18, 12, 14)
   )
 
 # Mostrar gráfico
@@ -243,7 +260,7 @@ print(grafico)
 # Guardar gráfico en archivo
 # --------------------------
 # Formato PNG (300 dpi)
-ggsave("modelo_gompertz_final.png", 
+ggsave("modelo_gompertz_final.png",
        plot = grafico,
        width = 18, height = 14, units = "cm",
        dpi = 300, bg = "white")
